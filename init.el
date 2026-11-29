@@ -23,7 +23,6 @@
 (require 'mod-visual)
 (require 'mod-edit)
 ;;
-(defconst new-brain-dir (expand-file-name "~/sync/new-brain"))
 
 (put 'downcase-region 'disabled nil)
 
@@ -47,6 +46,8 @@
 (global-unset-key (kbd "M-z")) ;; unbind (suspend-frame) to C-z
 (global-unset-key (kbd "C-x z")) ;; unbind repeat to C-x switch the two
 (setopt tab-always-indent t)
+
+(defconst new-brain-dir (expand-file-name "~/ffyq/"))
 
 (require 'treesit)
 (setq treesit-extra-load-path
@@ -371,6 +372,8 @@
 (use-package solarized-theme
   :ensure t
   :config
+  ;; keep org headings at the default font height
+  (setq solarized-scale-org-headlines nil)
   (switch-theme 'solarized-light))
 
 
@@ -1443,10 +1446,10 @@ If the buffer has no headings, insert a top-level heading at end."
   :bind (:map project-prefix-map
               ("m" . ghostel-project)))
 
-(use-package denote
-  :ensure t
-  :init
-  (setopt denote-directory new-brain-dir))
+;; (use-package denote
+;;   :ensure t
+;;   :init
+;;   (setopt denote-directory new-brain-dir))
 
 (use-package ghostel-compile
   :hook (after-init . ghostel-compile-global-mode))
@@ -1477,3 +1480,9 @@ If the buffer has no headings, insert a top-level heading at end."
 
 (use-package scribble-minor
   :load-path "~/code/scribble-mode")
+
+(use-package ffyq-mode
+  :load-path "site-lisp/ffyq-mode"
+  :init
+  (setopt ffyq-directory new-brain-dir)
+  :commands (ffyq-create-project))
