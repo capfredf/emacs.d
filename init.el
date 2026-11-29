@@ -595,6 +595,7 @@
 (use-package org
   :ensure t
   :mode ("\\.org" . org-mode)
+  :hook ((org-mode . org-indent-mode))
   :init 
   (add-hook 'org-mode-hook (lambda ()
                              ;; (org-bullets-mode 1)
@@ -640,12 +641,6 @@
   ;;     (save-excursion
   ;;       (org-back-to-heading t)
   ;;       (org)))
-  ;; (defface org-inline-tags-face
-  ;;   '((t (:foreground "orange" :weight bold)))
-  ;;   "Face for custom inline tags in plain list items.")
-
-  ;; (font-lock-add-keywords 'org-mode
-  ;;                         '(("#\\(\\w+\\(-\\w+\\)*\\)" 0 'org-inline-tags-face prepend)))
   (setq org-capture-templates
         '(("t" "Task" entry (file+headline "~/sync/new-brain/dashboard.org" "Task Queue")
            "* TODO %?\n %a")
@@ -1384,4 +1379,5 @@
   (with-eval-after-load 'org (require 'ffyq-mode))
   :commands (ffyq-create-project ffyq-journal ffyq-journal-next ffyq-journal-previous
              ffyq-create-today-entry ffyq-insert-new-entry
-             ffyq-show-scheduled ffyq-show-available-tasks ffyq-dispatch))
+             ffyq-show-scheduled ffyq-show-available-tasks ffyq-dispatch
+             ffyq-search-inline-tag))

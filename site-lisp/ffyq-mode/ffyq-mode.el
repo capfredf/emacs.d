@@ -178,6 +178,73 @@ Today's heading is found or created as by `ffyq-create-today-entry'."
     (insert (make-string level ?*) " " (format-time-string "[%H:%M]") " ")
     (save-excursion (insert "\n"))))
 
+;;; Hide done
+
+;; Done subtrees are covered by overlays whose `invisible' property is our
+;; own symbol.  Org's folding only shows and hides its own invisibility
+;; specs, so cycling a parent heading never reveals them; only turning the
+;; mode off does.
+
+(defun ffyq--hide-done-remove ()
+  "Remove all hide-done overlays in the current buffer."
+  (remove-overlays (point-min) (point-max) 'ffyq-done t))
+
+(defun ffyq--hide-done-at-heading ()
+  "Hide the subtree at point if its heading is in a done state.
+Called by `org-map-entries' with point at the beginning of a heading."
+  (when (org-entry-is-done-p)
+    (let* ((bol (point))
+           (next (save-excursion (org-end-of-subtree t t) (point)))
+           ;; Hide the newline before the heading rather than the one
+           ;; after the subtree, so no blank line is left behind.  A
+           ;; heading at the very top has no newline before it.
+           (beg (if (> bol (point-min)) (1- bol) bol))
+           (end (if (and (> bol (point-min))
+                         (eq (char-before next) ?\n))
+                    (1- next)
+                  next))
+           (ov (make-overlay beg end nil t nil)))
+      (overlay-put ov 'ffyq-done t)
+      (overlay-put ov 'invisible 'ffyq-done)
+      ;; automatically remove the overlay once this entry becomes empty.
+      (overlay-put ov 'evaporate t)
+      ;; Done children are already covered by their parent's overlay.
+      (setq org-map-continue-from next))))
+
+(defun ffyq-hide-done-refresh ()
+  "Re-hide every done subtree in the current buffer."
+  (interactive)
+  (ffyq--hide-done-remove)
+  ;; Scope `file' only works in file-visiting buffers, so widen ourselves
+  ;; and use the default scope, which covers the current restriction.
+  (org-with-wide-buffer
+   (org-map-entries #'ffyq--hide-done-at-heading)))
+
+(defvar ffyq-hide-done-mode)
+
+(defun ffyq--hide-done-after-state-change ()
+  "Refresh hidden done subtrees after a TODO state change."
+  (when ffyq-hide-done-mode
+    (ffyq-hide-done-refresh)))
+
+;;;###autoload
+(define-minor-mode ffyq-hide-done-mode
+  "Persistently hide subtrees whose heading is in a done state.
+Unlike `org-sparse-tree', hidden entries stay hidden when you fold and
+unfold their parents.  Marking an entry done hides it right away.  Run
+`ffyq-hide-done-refresh' after editing a keyword by hand."
+  :lighter " ¬Done"
+  (if ffyq-hide-done-mode
+      (progn
+        (add-to-invisibility-spec 'ffyq-done)
+        (add-hook 'org-after-todo-state-change-hook
+                  #'ffyq--hide-done-after-state-change nil t)
+        (ffyq-hide-done-refresh))
+    (remove-hook 'org-after-todo-state-change-hook
+                 #'ffyq--hide-done-after-state-change t)
+    (ffyq--hide-done-remove)
+    (remove-from-invisibility-spec 'ffyq-done)))
+
 ;;; Task views
 
 (declare-function org-ql-search "org-ql-search")
@@ -224,10 +291,95 @@ Today's heading is found or created as by `ffyq-create-today-entry'."
   [("s" "Today's tasks" ffyq-show-scheduled)
    ("a" "Available tasks" ffyq-show-available-tasks)
    ("g" "org-goto" org-goto)
+   ("h" "Toggle hiding done entries" ffyq-hide-done-mode)
    ("t" "Create an entry for today" ffyq-create-today-entry)
    ("n" "Create a new interstitial entry" ffyq-insert-new-entry)])
 
+;;; Inline tags
+
+;; A #tag in body text: `#' at line start or after whitespace, then a
+;; letter, then letters, digits, `_' or `-'.  This leaves alone #+keyword
+;; lines, "# comment" lines, url#anchor and file::#custom-id links.
+;; C-c C-o on a tag ripgreps every org file under `ffyq-directory' for it.
+
+(defconst ffyq-inline-tag-regexp
+  "\\(?:^\\|[[:space:]]\\)\\(#\\([[:alpha:]][[:alnum:]_-]*\\)\\)"
+  "Regexp matching an inline tag.
+Group 1 is the tag including `#', group 2 its name.")
+
+(defun ffyq--in-code-block-p ()
+  "Non-nil if point is inside a src or example block."
+  (org-in-block-p '("src" "example")))
+
+(defun ffyq-inline-tag-at-point ()
+  "Return the name of the inline tag at point, or nil."
+  (unless (ffyq--in-code-block-p)
+    (let ((pos (point)) tag)
+      (save-excursion
+        (beginning-of-line)
+        (while (and (not tag)
+                    (re-search-forward ffyq-inline-tag-regexp (line-end-position) t))
+          (when (and (>= pos (match-beginning 1)) (< pos (match-end 1)))
+            (setq tag (match-string-no-properties 2)))))
+      tag)))
+
+(defun ffyq--inline-tag-search-input (tag)
+  "Return consult-ripgrep input (an Emacs regexp) matching TAG and nothing longer."
+  (format "\\(^\\|[[:space:]]\\)#%s\\([^[:alnum:]_-]\\|$\\)" (regexp-quote tag)))
+
+(declare-function consult-ripgrep "consult")
+(defvar consult-ripgrep-args)
+(defvar consult-async-split-style)
+
+;;;###autoload
+(defun ffyq-search-inline-tag (tag)
+  "Ripgrep all org files under `ffyq-directory' for the inline tag TAG.
+Interactively, use the tag at point or prompt for one."
+  (interactive (list (or (ffyq-inline-tag-at-point)
+                         (string-remove-prefix "#" (read-string "Tag: ")))))
+  (require 'consult)
+  (let ((default-directory (file-name-as-directory (expand-file-name ffyq-directory)))
+        ;; With the default perl style consult prefixes the input with `#'
+        ;; and splits at the next `#', which would cut the tag pattern in
+        ;; half.  Without splitting, the whole input goes to rg; extra
+        ;; words you type are still ANDed as further regexps.
+        (consult-async-split-style 'none)
+        (consult-ripgrep-args (list consult-ripgrep-args "--type=org")))
+    (consult-ripgrep default-directory (ffyq--inline-tag-search-input tag))))
+
+(defun ffyq--open-inline-tag ()
+  "Search for the inline tag at point; for `org-open-at-point-functions'.
+Return t if there was a tag, so `org-open-at-point' stops there."
+  (when-let* ((tag (ffyq-inline-tag-at-point)))
+    (ffyq-search-inline-tag tag)
+    t))
+
+(add-hook 'org-open-at-point-functions #'ffyq--open-inline-tag)
+
 ;;; Faces
+
+(defface ffyq-inline-tag
+  '((t :inherit org-tag))
+  "Face for inline #tags.")
+
+(defun ffyq--inline-tag-matcher (limit)
+  "Font-lock matcher for inline tags before LIMIT, skipping code blocks."
+  (let (found)
+    (while (and (not found)
+                (re-search-forward ffyq-inline-tag-regexp limit t))
+      (unless (save-excursion
+                (goto-char (match-beginning 1))
+                (save-match-data (ffyq--in-code-block-p)))
+        (setq found t)))
+    found))
+
+(defun ffyq--add-inline-tag-font-lock ()
+  "Highlight inline #tags in org buffers.
+Run from `org-font-lock-set-keywords-hook'."
+  (add-to-list 'org-font-lock-extra-keywords
+               '(ffyq--inline-tag-matcher (1 'ffyq-inline-tag prepend))))
+
+(add-hook 'org-font-lock-set-keywords-hook #'ffyq--add-inline-tag-font-lock)
 
 (defface ffyq-time-only
   '((t :inherit org-modern-date-inactive :weight semi-bold))
