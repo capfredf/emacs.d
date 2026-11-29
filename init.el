@@ -535,38 +535,6 @@
   (unbind-key "H" org-agenda-mode-map)
   (unbind-key "l" org-agenda-mode-map)
   (unbind-key "L" org-agenda-mode-map)
-  (defun ff/all-available-tasks ()
-    (interactive)
-    (org-ql-search (org-agenda-files) '(and (todo) (not (todo "DOING")) (not (tags "ARCHIVE")) (not (tags "onhold")) (not (scheduled :to today)) (not (blocked)))
-      :sort '(todo date)
-      :title "Available View"
-      ;; :super-groups '((:name "Upcoming" :and (:scheduled future :todo "TODO"))
-      ;;                 (:name "Hiatus" :and (:todo "TODO" :tag "hiatus"))
-      ;;                 (:name "Waiting" :and (:todo "WAITING"))
-      ;;                 (:name "Papers" :and (:todo "TODO" :tag "paper"))
-      ;;                 (:name "Someday" :todo "Someday" )
-      ;;                 (:name "Important" :and (:category "Rebuild TR Proof"))
-      ;;                 (:name "Deadlined" :deadline future))
-      :super-groups '((:name "everything" :auto-category t :todo "TODO"))))
-
-  (defun ff/show-scheduled ()
-    (interactive)
-    (org-ql-search (org-agenda-files) '(and (not (tags "ARCHIVE"))
-                                            (or (and (not (blocked)) (scheduled :to today) (todo "TODO" "WAITING"))
-                                                (and (deadline) (todo "TODO" "WAITING"))
-                                                (habit)
-                                                ;; (and (ts-active :on today) (todo "TODO" "WAITING"))
-                                                (todo "DOING")))
-      :sort '(todo date)
-      :title "Today's View"
-      :super-groups '((:name "In-Progress" :todo "DOING" )
-                      (:name "Habit" :habit t)
-                      (:name "Waiting" :and (:scheduled today :todo "WAITING"))
-                      (:name "Fitness" :and (:scheduled today :category "workout"))
-                      (:name "Daily" :and (:scheduled today :category "daily"))
-                      (:name "Avaiable" :and (:scheduled t :not (:and (:category "daily" :category "workout"))
-                                                         :todo "TODO"))
-                      (:name "Deadlined" :deadline future))))
 
   ;; :bind
   ;; (("C-c q" . my/show-scheduled)
@@ -596,35 +564,6 @@
 
 ;; (goto-char (car (org-ql-select (org-agenda-files) '(heading "[2026-03-27 Fri")
 ;;                   :action #'point)))
-(defun ff/go-or-create (heading)
-  (let ((pos (org-ql-select (org-agenda-files) `(heading ,heading)
-               :action #'point)))
-    (if pos
-        (progn
-          (goto-char (car pos))
-          'go)
-      (progn
-        (org-insert-heading-respect-content)
-        (org-demote-subtree)
-        (insert heading)
-        'create))))
-
-(defun ff/create-today-entry ()
-  "Find the last Org heading and create a sibling heading below it.
-If TITLE is non-nil (or given interactively), insert it as the new heading's title.
-If the buffer has no headings, insert a top-level heading at end."
-  (interactive)
-  ;; (unless (derived-mode-p 'org-mode)
-  ;;   (user-error "This command works in org-mode buffers"))
-  (goto-char (point-min))
-  (let ((year (format-time-string "%Y"))
-        (month (format-time-string "%Y/%m"))
-        (today (format-time-string "%Y-%m-%d %a")))
-    (ff/go-or-create "Calendar")
-    (ff/go-or-create year)
-    ;; this needs to be unique. Just a month name will cause duplication that is not worth fixing
-    (ff/go-or-create month)
-    (ff/go-or-create (format "[%s]" today))))
   ;; (if (re-search-backward org-heading-regexp nil t)
   ;;     (progn
   ;;       ;; On the last heading; create a sibling after its subtree
@@ -652,31 +591,6 @@ If the buffer has no headings, insert a top-level heading at end."
     (insert link)))
 
 
-(defun ff/insert-new-entry ()
-  (interactive)
-  (let ((res (org-ql-select "~/sync/new-brain/dashboard.org"
-                    ;; `(heading "Car Research")
-                    `(heading ,(format-time-string "%Y-%m-%d %a"))
-                    :action 'point)))
-    (unless res
-      (error "no entry for today found"))
-    (goto-char (car res))
-    (org-insert-heading-respect-content)
-    (org-demote-subtree)
-    (insert (format-time-string "[%H:%M]"))))
-
-(transient-define-prefix ff/org-cmds ()
-  "org commands"
-  [("s" "Today's Tasks"
-    ff/show-scheduled)
-   ("a" "Avaiable Tasks"
-    ff/all-available-tasks)
-   ("g" "org-goto"
-    org-goto)
-   ("t" "create an entry for today"
-    ff/create-today-entry)
-   ("n" "create a new interstitial entry"
-    ff/insert-new-entry)])
 
 (use-package org
   :ensure t
@@ -711,8 +625,8 @@ If the buffer has no headings, insert a top-level heading at end."
          ;;("C-c g" . counsel-org-goto-all)
          :map org-mode-map
          ("C-c l" . org-store-link)
-         ("C-c C-j" . ff/org-cmds)
-         ;; ("C-c C-j t" . ff/create-today-entry)
+         ("C-c C-j" . ffyq-dispatch)
+         ;; ("C-c C-j t" . ffyq-create-today-entry)
          ;; ("C-c C-j n" . ff/create-new-entry)
          ("C-c C-M-o" . org-mark-ring-goto)
          ("s-n" . org-next-visible-heading)
@@ -732,26 +646,6 @@ If the buffer has no headings, insert a top-level heading at end."
 
   ;; (font-lock-add-keywords 'org-mode
   ;;                         '(("#\\(\\w+\\(-\\w+\\)*\\)" 0 'org-inline-tags-face prepend)))
-  (defface org-time-only
-    '((t :inherit org-modern-date-inactive :weight semi-bold))
-    "Face for time-only pseudo-timestamps.")
-
-  (font-lock-add-keywords
-   'org-mode
-   '(("\\[[0-2]?[0-9]:[0-5][0-9]\\]"
-      . 'org-time-only)))
-
-  (defun my-org-add-time-only-font-lock ()
-    (add-to-list
-     'org-font-lock-extra-keywords
-     '("\\(\\[[0-2]?[0-9]:[0-5][0-9]\\]\\)"
-       ;; subexp 1 → our face; OVERRIDE=t so it wins over headline face
-       (1 'org-time-only t))))
-
-
-  (with-eval-after-load 'org
-    (add-hook 'org-font-lock-set-keywords-hook #'my-org-add-time-only-font-lock))
-
   (setq org-capture-templates
         '(("t" "Task" entry (file+headline "~/sync/new-brain/dashboard.org" "Task Queue")
            "* TODO %?\n %a")
@@ -870,7 +764,8 @@ If the buffer has no headings, insert a top-level heading at end."
   :ensure t
   :hook ((org-mode . org-modern-mode))
   :config
-  (setopt org-modern-todo-faces '(("DOING" :inverse-video t :weight semibold :foreground "dodger blue"))))
+  (setopt org-modern-todo-faces '(("DOING" :inverse-video t :weight semibold :foreground "dodger blue")))
+  (setopt org-modern-star 'replace))
 
 (use-package org-super-agenda
   :ensure t
@@ -1485,4 +1380,8 @@ If the buffer has no headings, insert a top-level heading at end."
   :load-path "site-lisp/ffyq-mode"
   :init
   (setopt ffyq-directory new-brain-dir)
-  :commands (ffyq-create-project))
+  ;; Load with org so its font-lock setup applies to every org buffer.
+  (with-eval-after-load 'org (require 'ffyq-mode))
+  :commands (ffyq-create-project ffyq-journal ffyq-journal-next ffyq-journal-previous
+             ffyq-create-today-entry ffyq-insert-new-entry
+             ffyq-show-scheduled ffyq-show-available-tasks ffyq-dispatch))
