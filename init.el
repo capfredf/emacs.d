@@ -1373,11 +1373,8 @@
 
 (use-package ffyq-mode
   :load-path "site-lisp/ffyq-mode"
+  ;; Load everything together with org
+  :after org
+  :demand t
   :init
-  (setopt ffyq-directory new-brain-dir)
-  ;; Load with org so its font-lock setup applies to every org buffer.
-  (with-eval-after-load 'org (require 'ffyq-mode))
-  :commands (ffyq-create-project ffyq-journal ffyq-journal-next ffyq-journal-previous
-             ffyq-create-today-entry ffyq-insert-new-entry
-             ffyq-show-scheduled ffyq-show-available-tasks ffyq-dispatch
-             ffyq-search-inline-tag))
+  (setopt ffyq-directory new-brain-dir))

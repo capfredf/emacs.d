@@ -49,7 +49,7 @@ If the file already exists, just visit it."
           (progn (find-file file)
                  (message "Project already exists: %s" (abbreviate-file-name file)))
         (find-file file)
-        (insert (format "#+title: %s\n#+created: %s\n\n"
+        (insert (format "#+title: 🔨 %s\n#+created: %s\n\n"
                         name
                         (format-time-string (org-time-stamp-format nil t))))
         (save-buffer)))))
@@ -116,6 +116,7 @@ Interactively, use today; with a prefix argument, prompt for a date."
   (interactive (list (and current-prefix-arg (org-read-date nil t))))
   (ffyq-journal--visit (or time (current-time)) t))
 
+;;;###autoload
 (defun ffyq-journal-next (&optional n)
   "Visit the journal N days after the current one (default 1).
 A day without a journal opens with the header and template, but is
@@ -127,6 +128,7 @@ only written to disk once you edit and save it."
           (decoded-time-hour d) 12)
     (ffyq-journal--visit (encode-time d) nil)))
 
+;;;###autoload
 (defun ffyq-journal-previous (&optional n)
   "Visit the journal N days before the current one (default 1)."
   (interactive "p")
@@ -293,7 +295,9 @@ unfold their parents.  Marking an entry done hides it right away.  Run
    ("g" "org-goto" org-goto)
    ("h" "Toggle hiding done entries" ffyq-hide-done-mode)
    ("t" "Create an entry for today" ffyq-create-today-entry)
-   ("n" "Create a new interstitial entry" ffyq-insert-new-entry)])
+   ("n" "Create a new interstitial entry" ffyq-insert-new-entry)
+   ("c" "Create a note" ffyq-create-note)
+   ("p" "Create a project" ffyq-create-project)])
 
 ;;; Inline tags
 
@@ -355,6 +359,51 @@ Return t if there was a tag, so `org-open-at-point' stops there."
     t))
 
 (add-hook 'org-open-at-point-functions #'ffyq--open-inline-tag)
+
+;;; Notes
+
+(defun ffyq--title-to-file-name (title)
+  "Turn TITLE into a file name (without extension).
+Whitespace becomes `-'; punctuation other than `-' and `_' is dropped.
+Letters keep their case, and non-ASCII letters are kept."
+  (let* ((name (replace-regexp-in-string "[^[:alnum:][:space:]_-]" "" title))
+         (name (replace-regexp-in-string "[[:space:]]+" "-" (string-trim name)))
+         (name (replace-regexp-in-string "--+" "-" name)))
+    (string-trim name "-+" "-+")))
+
+(defun ffyq--read-tags (prompt)
+  "Read space- or comma-separated tags with PROMPT; a leading `#' is optional.
+Signal an error for anything that would not be recognized as an inline tag."
+  (let ((tags (split-string (read-string prompt) "[[:space:],]+" t "#+")))
+    (dolist (tag tags tags)
+      (unless (string-match-p "\\`[[:alpha:]][[:alnum:]_-]*\\'" tag)
+        (user-error "Invalid tag %S: start with a letter, then letters, digits, _ or -"
+                    tag)))))
+
+;;;###autoload
+(defun ffyq-create-note (dir title tags)
+  "Create a note titled TITLE in DIR with inline TAGS, and visit it.
+The file name is TITLE with spaces turned into `-' and other punctuation
+removed.  If the file already exists, just visit it."
+  (interactive
+   (list (read-directory-name "Directory: " (file-name-as-directory ffyq-directory))
+         (read-string "Title: ")
+         (ffyq--read-tags "Tags (space separated, optional): ")))
+  (let ((name (ffyq--title-to-file-name title)))
+    (when (string-empty-p name)
+      (user-error "Title must contain letters or digits"))
+    (let ((file (expand-file-name (concat name ".org") dir)))
+      (make-directory (file-name-directory file) t)
+      (if (file-exists-p file)
+          (progn (find-file file)
+                 (message "Note already exists: %s" (abbreviate-file-name file)))
+        (find-file file)
+        (insert (format "#+title: %s\n#+created: %s\n"
+                        title (format-time-string (org-time-stamp-format nil t))))
+        (when tags
+          (insert (mapconcat (lambda (tag) (concat "#" tag)) tags " ") "\n"))
+        (insert "\n")
+        (save-buffer)))))
 
 ;;; Faces
 
