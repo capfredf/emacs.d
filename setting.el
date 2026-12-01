@@ -145,7 +145,7 @@
  '(meow-keypad-leader-dispatch nil)
  '(meow-use-clipboard t)
  '(olivetti-body-width 120)
- '(org-agenda-dim-blocked-tasks 'invisible t)
+ '(org-agenda-dim-blocked-tasks 'invisible)
  '(org-agenda-files '("~/sync/new-brain/dashboard.org"))
  '(org-agenda-tags-column -20)
  '(org-babel-load-languages '((emacs-lisp . t)))
@@ -279,7 +279,7 @@
  '(org-refile-targets
    '((nil :maxlevel . 10) (org-agenda-files :maxlevel . 3)
      ("/home/capfredf/my-brain/Research/Occurrence Typing X SimpleSub/Occurrence Typing X SimpleSub.org"
-      :maxlevel . 3)) t)
+      :maxlevel . 3)))
  '(org-refile-use-outline-path 'title)
  '(org-roam-directory "~/brain/")
  '(org-roam-graph-viewer "~/bin/firefox")
@@ -298,8 +298,8 @@
                 highlight-parentheses jinx magit marginalia markdown-mode meow
                 meow-ghostel mistty olivetti orderless org-journal org-modern
                 org-ql org-superstar paredit proof-general racket-mode
-                solarized-theme tabspaces tempel typst-ts-mode vertico wgrep-ag
-                ws-butler yaml-mode yasnippet))
+                solarized-theme tempel typst-ts-mode vertico wgrep-ag ws-butler
+                yaml-mode yasnippet))
  '(package-vc-selected-packages
    '((meow-ghostel :url "https://github.com/dakra/meow-ghostel")
      (claude-code-ide :url "https://github.com/manzaltu/claude-code-ide.el")
