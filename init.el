@@ -348,11 +348,12 @@
 
 (use-package project
   :ensure t
+  :config
+  (setopt project-vc-extra-root-markers '(".project"))
   :bind
   (:map project-prefix-map
         ("f" . project-find-file)
-        ("g" . consult-ripgrep)
-        ))
+        ("g" . consult-ripgrep)))
 
 (use-package diff-hl
   :ensure t
