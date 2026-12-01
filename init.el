@@ -1383,25 +1383,13 @@ consult-project-buffer
   :init
   (setopt ffyq-directory new-brain-dir))
 
-
-(require 'dbus)
-
-(defun ff/gnome-activate-frame (frame)
-  (let ((title (or (frame-parameter frame 'title)
-                   (frame-parameter frame 'name))))
-    (dbus-call-method
-     :session
-     "org.gnome.Shell"
-     "/de/lucaswerkmeister/ActivateWindowByTitle"
-     "de.lucaswerkmeister.ActivateWindowByTitle"
-     "activateByTitle"
-     title)))
-
-(defun ff/pgtk-focus-advice (frame &rest _)
-  (when (eq (framep frame) 'pgtk)
-    (ff/gnome-activate-frame frame)))
-
-(advice-add 'select-frame-set-input-focus
-            :after #'ff/pgtk-focus-advice)
+(use-package project-frame
+  :load-path "site-lisp"
+  :demand t
+  :bind (:map project-prefix-map
+              ("p" . ff/project-frame-switch)
+              ("o" . ff/project-frame-select))
+  :config
+  (ff/project-frame-mode 1))
 
 ;; (set-frame-parameter nil 'title ".emacs.d")
