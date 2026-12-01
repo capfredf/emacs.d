@@ -341,8 +341,7 @@
   :config
   (setopt consult-project-buffer-sources '(consult-source-project-buffer))
   :bind
-  (("C-x C-b" . consult-buffer)
-   ("C-x b" . consult-project-buffer)
+  (("C-x C-b" . consult-project-buffer)
    ("C-x C-l" . consult-line)
    ("M-y" . consult-yank-pop)))
 

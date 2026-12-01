@@ -151,34 +151,16 @@ If there is none, append it at END.  Leave point at its beginning."
       (insert (make-string level ?*) " " heading "\n")
       (forward-line -1))))
 
-;;;###autoload
-(defun ffyq-create-today-entry ()
-  "Go to today's heading under Calendar > YYYY > YYYY/MM.
-Create any missing level."
-  (interactive)
-  (goto-char (point-min))
-  (let ((level 1)
-        (end (point-max)))
-    (dolist (heading (list "Calendar"
-                           (format-time-string "%Y")
-                           ;; Unique on its own; a bare month name would repeat yearly.
-                           (format-time-string "%Y/%m")
-                           (format-time-string "[%Y-%m-%d %a]")))
-      (ffyq--go-or-create heading level end)
-      (setq end (save-excursion (org-end-of-subtree t t) (point))
-            level (1+ level)))))
 
 ;;;###autoload
 (defun ffyq-insert-new-entry ()
-  "Add a [HH:MM] interstitial entry as the last child of today's heading.
-Today's heading is found or created as by `ffyq-create-today-entry'."
+  "Append a level-1 [HH:MM] interstitial entry to today's journal."
   (interactive)
-  (ffyq-create-today-entry)
-  (let ((level (1+ (org-current-level))))
-    (org-end-of-subtree t t)
-    (unless (bolp) (insert "\n"))
-    (insert (make-string level ?*) " " (format-time-string "[%H:%M]") " ")
-    (save-excursion (insert "\n"))))
+  (ffyq-journal)
+  (goto-char (point-max))
+  (unless (bolp) (insert "\n"))
+  (insert "* " (format-time-string "[%H:%M]") " ")
+  (save-excursion (insert "\n")))
 
 ;;; Hide done
 
@@ -294,7 +276,6 @@ unfold their parents.  Marking an entry done hides it right away.  Run
    ("a" "Available tasks" ffyq-show-available-tasks)
    ("g" "org-goto" org-goto)
    ("h" "Toggle hiding done entries" ffyq-hide-done-mode)
-   ("t" "Create an entry for today" ffyq-create-today-entry)
    ("n" "Create a new interstitial entry" ffyq-insert-new-entry)
    ("c" "Create a note" ffyq-create-note)
    ("p" "Create a project" ffyq-create-project)])
