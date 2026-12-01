@@ -16,11 +16,11 @@
   "Personal PKM and task management."
   :group 'org)
 
-(defcustom ffyq-directory "~/sync/new-brain/"
+(defcustom ffyq-directory "~/notes/"
   "Root directory of notes and tasks."
   :type 'directory)
 
-(defcustom ffyq-project-subdirectory "project/"
+(defcustom ffyq-project-subdirectory "projects/"
   "Subdirectory of `ffyq-directory' holding project files."
   :type 'string)
 
