@@ -47,7 +47,7 @@
 (global-unset-key (kbd "C-x z")) ;; unbind repeat to C-x switch the two
 (setopt tab-always-indent t)
 
-(defconst new-brain-dir (expand-file-name "~/ffyq/"))
+(defconst new-brain-dir (expand-file-name "~/sync/ffyq-braindump/"))
 
 (require 'treesit)
 (setq treesit-extra-load-path
@@ -522,8 +522,12 @@
 
 ;; (org-ql-search (org-agenda-files) '(and (todo "TODO") (not (scheduled :to today))))
 (use-package org-ql
+  ;; Fork with a fix for Emacs 31 (alphapapa/org-ql#480).  we have to assign
+  ;; :rev :newest, otherwise :vc checks out the last version bump, not `fix'.
+  ;; Ignore helm-org-ql.el, or package-vc makes org-ql depend on helm-org.
+  :vc (:url "https://github.com/capfredf/org-ql" :branch "fix" :rev :newest
+       :ignored-files ("helm-org-ql.el"))
   :after org
-  :ensure t
   :init
   (add-hook 'org-agenda-finalize-hook 'meow-motion-mode)
   ;; I don't need to bury the buffer. I want to exit the view
@@ -615,6 +619,7 @@
   (setopt org-outline-path-complete-in-steps nil) ;; show all headlines in a file when refiling a substree
   (setopt org-export-with-toc nil)
   (setopt org-archive-default-command #'org-archive-subtree)
+  (setopt org-agenda-files `(,(concat new-brain-dir "tasks.org") ,(concat new-brain-dir (file-name-as-directory "projects"))))
   (setopt org-refile-targets
           '((nil :maxlevel . 10) (org-agenda-files :maxlevel . 3)))
   :custom-face
