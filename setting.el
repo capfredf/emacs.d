@@ -327,7 +327,6 @@
      (eval racket-unicode-input-method-enable) (TeX-engine . xelatex)
      (olivetti-body-width . 150)))
  '(shift-select-mode nil)
- '(tab-bar-mode t)
  '(tab-width 2)
  '(temporary-file-directory "~/tmp/")
  '(tool-bar-mode nil)
