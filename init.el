@@ -338,8 +338,11 @@
 
 (use-package consult
   :ensure t
+  :config
+  (setopt consult-project-buffer-sources '(consult-source-project-buffer))
   :bind
   (("C-x C-b" . consult-buffer)
+   ("C-x b" . consult-project-buffer)
    ("C-x C-l" . consult-line)
    ("M-y" . consult-yank-pop)))
 
@@ -1078,93 +1081,94 @@
   :bind (("M-$" . jinx-correct)
          ("C-M-$" . jinx-languages)))
 
-(defun start-tabspaces-mode ()
-  (interactive)
-  (tabspaces-mode)
-  ;; I don't know where to put this:
-  (let ((maybe-idx (tab-bar--tab-index-by-name "*tabspaces--placeholder*")))
-    (when maybe-idx
-      (tab-bar-close-tab (1+ maybe-idx)))))
+;; (defun start-tabspaces-mode ()
+;;   (interactive)
+;;   (tabspaces-mode)
+;;   ;; I don't know where to put this:
+;;   (let ((maybe-idx (tab-bar--tab-index-by-name "*tabspaces--placeholder*")))
+;;     (when maybe-idx
+;;       (tab-bar-close-tab (1+ maybe-idx)))))
 
-(defun ff/save-all-tabspace-sessions ()
-  (interactive)
-  (cl-loop for tab in (tabspaces--list-tabspaces)
-           when (not (string= tab "*Some Quotes*"))
-           do (progn
-                (save-excursion
-                  (tab-bar-select-tab-by-name tab)
-                  (tabspaces-save-current-project-session)))))
+;; (defun ff/save-all-tabspace-sessions ()
+;;   (interactive)
+;;   (cl-loop for tab in (tabspaces--list-tabspaces)
+;;            when (not (string= tab "*Some Quotes*"))
+;;            do (progn
+;;                 (save-excursion
+;;                   (tab-bar-select-tab-by-name tab)
+;;                   (tabspaces-save-current-project-session)))))
 
-(use-package tabspaces
-  :ensure t
-;;   :preface
-;;   (defun my/tabspaces-restore-with-deferred-rhm-mode (restore &rest args)
-;;     "Call RESTORE without selecting `racket-hash-lang-mode' by filename.
-;; This leaves .rhm buffers in `fundamental-mode'; use `normal-mode' to
-;; activate their usual mode on demand."
-;;     (let ((auto-mode-alist
-;;            (cons '("\\.rhm\\'" . fundamental-mode) auto-mode-alist)))
-;;       (apply restore args)))
-  :hook ((after-init . start-tabspaces-mode)
-         ;; (kill-emacs . ff/save-all-tabspace-sessions)
-         )
-  :config
-  ;; Remove the previous blocking workaround when this form is reevaluated.
-  ;; (when (advice-member-p #'my/tabspaces-wait-for-racket-hash-lang
-  ;;                        #'tabspaces--restore-buffer-record)
-  ;;   (advice-remove 'tabspaces--restore-buffer-record
-  ;;                  #'my/tabspaces-wait-for-racket-hash-lang))
-  ;; (unless (advice-member-p #'my/tabspaces-restore-with-deferred-rhm-mode
-  ;;                          #'tabspaces-restore-session)
-  ;;   (advice-add 'tabspaces-restore-session
-  ;;               :around
-  ;;               #'my/tabspaces-restore-with-deferred-rhm-mode))
+;; (use-package tabspaces
+;;   :ensure t
+;; ;;   :preface
+;; ;;   (defun my/tabspaces-restore-with-deferred-rhm-mode (restore &rest args)
+;; ;;     "Call RESTORE without selecting `racket-hash-lang-mode' by filename.
+;; ;; This leaves .rhm buffers in `fundamental-mode'; use `normal-mode' to
+;; ;; activate their usual mode on demand."
+;; ;;     (let ((auto-mode-alist
+;; ;;            (cons '("\\.rhm\\'" . fundamental-mode) auto-mode-alist)))
+;; ;;       (apply restore args)))
+;;   :hook ((after-init . start-tabspaces-mode)
+;;          ;; (kill-emacs . ff/save-all-tabspace-sessions)
+;;          )
+;;   :config
+;;   ;; Remove the previous blocking workaround when this form is reevaluated.
+;;   ;; (when (advice-member-p #'my/tabspaces-wait-for-racket-hash-lang
+;;   ;;                        #'tabspaces--restore-buffer-record)
+;;   ;;   (advice-remove 'tabspaces--restore-buffer-record
+;;   ;;                  #'my/tabspaces-wait-for-racket-hash-lang))
+;;   ;; (unless (advice-member-p #'my/tabspaces-restore-with-deferred-rhm-mode
+;;   ;;                          #'tabspaces-restore-session)
+;;   ;;   (advice-add 'tabspaces-restore-session
+;;   ;;               :around
+;;   ;;               #'my/tabspaces-restore-with-deferred-rhm-mode))
 
-  (with-eval-after-load 'consult
-    ;; hide full buffer list (still available with "b" prefix)
-    (plist-put consult-source-buffer :hidden t)
-    (plist-put consult-source-buffer :default nil)
-    ;; set consult-workspace buffer list
-    (defvar consult--source-workspace
-      (list :name     "Workspace Buffers"
-            :narrow   ?w
-            :history  'buffer-name-history
-            :category 'buffer
-            :state    #'consult--buffer-state
-            :default  t
-            :items    (lambda () (consult--buffer-query
-                                  :predicate #'tabspaces--local-buffer-p
-                                  :sort 'visibility
-                                  :as #'buffer-name)))
+;;   (with-eval-after-load 'consult
+;;     ;; hide full buffer list (still available with "b" prefix)
+;;     (plist-put consult-source-buffer :hidden t)
+;;     (plist-put consult-source-buffer :default nil)
+;;     ;; set consult-workspace buffer list
+;;     (defvar consult--source-workspace
+;;       (list :name     "Workspace Buffers"
+;;             :narrow   ?w
+;;             :history  'buffer-name-history
+;;             :category 'buffer
+;;             :state    #'consult--buffer-state
+;;             :default  t
+;;             :items    (lambda () (consult--buffer-query
+;;                                   :predicate #'tabspaces--local-buffer-p
+;;                                   :sort 'visibility
+;;                                   :as #'buffer-name)))
 
-      "Set workspace buffer list for consult-buffer.")
-    (add-to-list 'consult-buffer-sources 'consult--source-workspace))
+;;       "Set workspace buffer list for consult-buffer.")
+;;     (add-to-list 'consult-buffer-sources 'consult--source-workspace))
 
-  :commands (tabspaces-switch-or-create-workspace
-             tabspaces-open-or-create-project-and-workspace)
-  :init
-  (setopt
-   tabspaces-keymap-prefix "<f7>"
-   tabspaces-session-project-session-store 'project
-   tabspaces-use-filtered-buffers-as-default t
-   tabspaces-default-tab "Default"
-   tabspaces-remove-to-default t
-   tabspaces-include-buffers '("*scratch*" )
-   ;; (tabspaces-initialize-project-with-todo t)
-   ;; (tabspaces-todo-file-name "project-todo.org")
-   ;; sessions
-   tabspaces-session t
-   tabspaces-session-auto-restore t
-   tab-bar-new-tab-choice "*scratch*"))
+;;   :commands (tabspaces-switch-or-create-workspace
+;;              tabspaces-open-or-create-project-and-workspace)
+;;   :init
+;;   (setopt
+;;    tabspaces-keymap-prefix "<f7>"
+;;    tabspaces-session-project-session-store 'project
+;;    tabspaces-use-filtered-buffers-as-default t
+;;    tabspaces-default-tab "Default"
+;;    tabspaces-remove-to-default t
+;;    tabspaces-include-buffers '("*scratch*" )
+;;    ;; (tabspaces-initialize-project-with-todo t)
+;;    ;; (tabspaces-todo-file-name "project-todo.org")
+;;    ;; sessions
+;;    tabspaces-session t
+;;    tabspaces-session-auto-restore t
+;;    tab-bar-new-tab-choice "*scratch*"))
 
 
-(defun my/increment-number-at-point ()
+(defun ff/increment-number-at-point ()
   (interactive)
   (skip-chars-backward "0-9")
   (or (looking-at "[0-9]+")
       (error "No number at point"))
   (replace-match (number-to-string (1+ (string-to-number (match-string 0))))))
 
+consult-project-buffer
 ;; (global-set-key (kbd "C-c +") #'my/increment-number-at-point)
 ;; (defun my/get-all-tab-buffers (exception)
 ;;   (let* ((all-tabs (funcall tab-bar-tabs-function))
@@ -1195,11 +1199,11 @@
 ;;           ;; (message (buffer-name (car current-tab-bufs)))
 ;;           (switch-to-buffer (car (cl-remove-if-not #'buffer-live-p
 ;;                                                    current-tab-bufs)))))))))
-  ;; (mapcar #'buffer-live-p current-tab-bufs))
+;; (mapcar #'buffer-live-p current-tab-bufs))
 
-  ;; (mapcar #'length (mapcar (lambda (tab)
-  ;;                            (activities-tabs--tab-parameter 'activities-buffer-list tab))
-  ;;                          (funcall tab-bar-tabs-function)))
+;; (mapcar #'length (mapcar (lambda (tab)
+;;                            (activities-tabs--tab-parameter 'activities-buffer-list tab))
+;;                          (funcall tab-bar-tabs-function)))
 
 ;; (defun my/parse-headline (x)
 ;;   (plist-get (cadr x) :raw-value))
@@ -1378,3 +1382,26 @@
   :demand t
   :init
   (setopt ffyq-directory new-brain-dir))
+
+
+(require 'dbus)
+
+(defun ff/gnome-activate-frame (frame)
+  (let ((title (or (frame-parameter frame 'title)
+                   (frame-parameter frame 'name))))
+    (dbus-call-method
+     :session
+     "org.gnome.Shell"
+     "/de/lucaswerkmeister/ActivateWindowByTitle"
+     "de.lucaswerkmeister.ActivateWindowByTitle"
+     "activateByTitle"
+     title)))
+
+(defun ff/pgtk-focus-advice (frame &rest _)
+  (when (eq (framep frame) 'pgtk)
+    (ff/gnome-activate-frame frame)))
+
+(advice-add 'select-frame-set-input-focus
+            :after #'ff/pgtk-focus-advice)
+
+;; (set-frame-parameter nil 'title ".emacs.d")
