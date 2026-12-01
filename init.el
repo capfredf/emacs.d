@@ -1168,7 +1168,6 @@
       (error "No number at point"))
   (replace-match (number-to-string (1+ (string-to-number (match-string 0))))))
 
-consult-project-buffer
 ;; (global-set-key (kbd "C-c +") #'my/increment-number-at-point)
 ;; (defun my/get-all-tab-buffers (exception)
 ;;   (let* ((all-tabs (funcall tab-bar-tabs-function))

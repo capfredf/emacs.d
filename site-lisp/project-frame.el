@@ -89,13 +89,19 @@ initial frame) is assigned `ff/project-frame-default-root'."
 ;;;###autoload
 (defun ff/project-frame-switch (dir)
   "Switch to the frame of project DIR, creating it if necessary.
-A newly created frame shows DIR in Dired."
+If the selected frame still has `ff/project-frame-default-root', it is
+reused for DIR instead of creating a new frame.  A newly claimed frame
+shows DIR in Dired."
   (interactive (list (project-prompt-project-dir)))
   (let* ((root (ff/project-frame--normalize dir))
          (frame (ff/project-frame-find root)))
     (if frame
         (select-frame-set-input-focus frame)
-      (setq frame (make-frame '((fullscreen . maximized))))
+      (setq frame
+            (if (equal (frame-parameter nil 'ff/project-root)
+                       (ff/project-frame--normalize ff/project-frame-default-root))
+                (selected-frame)
+              (make-frame '((fullscreen . maximized)))))
       (ff/project-frame--tag frame root)
       (with-selected-frame frame
         (delete-other-windows)
