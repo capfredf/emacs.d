@@ -306,7 +306,7 @@ ORIG is called with UNRESTRICTED and ARCHIVES.  A restricted agenda
    ("g" "org-goto" org-goto)
    ("l" "Insert a link to a heading (agenda files)" ffyq-insert-link-to-heading)
    ("h" "Toggle hiding done entries" ffyq-hide-done-mode)
-   ("n" "Create a new interstitial entry" ffyq-insert-new-entry)
+   ;; ("n" "Create a new interstitial entry" ffyq-insert-new-entry)
    ("c" "Create a note" ffyq-create-note)
    ("p" "Create a project" ffyq-create-project)])
 
