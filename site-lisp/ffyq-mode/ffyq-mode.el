@@ -64,7 +64,7 @@ If the file already exists, just visit it."
   "`format-time-string' format for journal file names."
   :type 'string)
 
-(defcustom ffyq-journal-header "#+title: %m/%d/%Y, No Title\n#+created: %Y-%m-%d\n"
+(defcustom ffyq-journal-header "#+title: %m/%d/%Y \n#+created: %Y-%m-%d\n"
   "`format-time-string' format for the header of a new journal file."
   :type 'string)
 
@@ -152,15 +152,15 @@ If there is none, append it at END.  Leave point at its beginning."
       (forward-line -1))))
 
 
-;;;###autoload
-(defun ffyq-insert-new-entry ()
-  "Append a level-1 [HH:MM] interstitial entry to today's journal."
-  (interactive)
-  (ffyq-journal)
-  (goto-char (point-max))
-  (unless (bolp) (insert "\n"))
-  (insert "* " (format-time-string "[%H:%M]") " ")
-  (save-excursion (insert "\n")))
+;; ;;;###autoload
+;; (defun ffyq-insert-new-entry ()
+;;   "Append a level-1 [HH:MM] interstitial entry to today's journal."
+;;   (interactive)
+;;   (ffyq-journal)
+;;   (goto-char (point-max))
+;;   (unless (bolp) (insert "\n"))
+;;   (insert "* " (format-time-string "[%H:%M]") " ")
+;;   (save-excursion (insert "\n")))
 
 ;;; Hide done
 
@@ -275,6 +275,7 @@ unfold their parents.  Marking an entry done hides it right away.  Run
   [("s" "Today's tasks" ffyq-show-scheduled)
    ("a" "Available tasks" ffyq-show-available-tasks)
    ("g" "org-goto" org-goto)
+   ("l" "Insert a link to a heading (agenda files)" ffyq-insert-link-to-heading)
    ("h" "Toggle hiding done entries" ffyq-hide-done-mode)
    ("n" "Create a new interstitial entry" ffyq-insert-new-entry)
    ("c" "Create a note" ffyq-create-note)
@@ -385,6 +386,35 @@ removed.  If the file already exists, just visit it."
           (insert (mapconcat (lambda (tag) (concat "#" tag)) tags " ") "\n"))
         (insert "\n")
         (save-buffer)))))
+
+;;; IDs
+
+;; Timestamp IDs, e.g. "ffyq:20261202T101530.123".
+(setopt org-id-method 'ts
+        org-id-ts-format "%Y%m%dT%H%M%S.%3N"
+        org-id-prefix "ffyq")
+
+;; make the bytecode compiler happy
+(declare-function org-ql-completing-read "org-ql-completing-read")
+
+;;;###autoload
+(defun ffyq-insert-link-to-heading ()
+  "Pick a heading in `org-agenda-files' and insert an id: link to it at point.
+Prompt for the link description, defaulting to the heading text.
+The heading gets an ID first if it has none, and its buffer is saved,
+so the link does not dangle."
+  (interactive)
+  (require 'org-ql-completing-read)
+  (let ((marker (org-ql-completing-read (org-agenda-files)
+                  :prompt "Link to heading: ")))
+    (pcase-let ((`(,id . ,title)
+                 (org-with-point-at marker
+                   (let ((id (org-id-get-create)))
+                     (save-buffer)
+                     (cons id (org-get-heading t t t t))))))
+      (let ((description (read-string (format-prompt "Description" title)
+                                      nil nil title)))
+        (insert (org-link-make-string (concat "id:" id) description))))))
 
 ;;; Faces
 
