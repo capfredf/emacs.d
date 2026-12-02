@@ -1369,7 +1369,9 @@
   :after org
   :demand t
   :init
-  (setopt ffyq-directory new-brain-dir))
+  (setopt ffyq-directory new-brain-dir)
+  :config
+  (ffyq-mode 1))
 
 (use-package project-frame
   :load-path "site-lisp"

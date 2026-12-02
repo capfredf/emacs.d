@@ -229,6 +229,35 @@ unfold their parents.  Marking an entry done hides it right away.  Run
     (ffyq--hide-done-remove)
     (remove-from-invisibility-spec 'ffyq-done)))
 
+;;; Agenda files
+
+(defun ffyq--month-journal-files (&optional time)
+  "Return the existing journal files for the month of TIME (default now)."
+  (let* ((now (decode-time time))
+         (month (decoded-time-month now))
+         (year (decoded-time-year now))
+         files)
+    (dotimes (i 31)
+      ;; Day 31 of a shorter month rolls over into the next one; skip it.
+      ;; Noon, so a DST change cannot shift the date.
+      (let ((day (encode-time (list 0 0 12 (1+ i) month year nil -1 nil))))
+        (when (= (decoded-time-month (decode-time day)) month)
+          (let ((file (expand-file-name
+                       (format-time-string ffyq-journal-file-format day)
+                       (ffyq-journal-directory))))
+            (when (file-exists-p file)
+              (push file files))))))
+    (nreverse files)))
+
+(defun ffyq--agenda-files-add-journals (orig &optional unrestricted archives)
+  "Around advice for `org-agenda-files': add this month's journals.
+ORIG is called with UNRESTRICTED and ARCHIVES.  A restricted agenda
+\(e.g. `C-c a <') is left as is."
+  (let ((files (funcall orig unrestricted archives)))
+    (if (and (not unrestricted) (get 'org-agenda-files 'org-restrict))
+        files
+      (delete-dups (append files (ffyq--month-journal-files))))))
+
 ;;; Task views
 
 (declare-function org-ql-search "org-ql-search")
@@ -340,8 +369,6 @@ Return t if there was a tag, so `org-open-at-point' stops there."
     (ffyq-search-inline-tag tag)
     t))
 
-(add-hook 'org-open-at-point-functions #'ffyq--open-inline-tag)
-
 ;;; Notes
 
 (defun ffyq--title-to-file-name (title)
@@ -389,10 +416,15 @@ removed.  If the file already exists, just visit it."
 
 ;;; IDs
 
-;; Timestamp IDs, e.g. "ffyq:20261202T101530.123".
-(setopt org-id-method 'ts
-        org-id-ts-format "%Y%m%dT%H%M%S.%3N"
-        org-id-prefix "ffyq")
+(defconst ffyq--org-id-settings
+  '((org-id-method . ts)
+    (org-id-ts-format . "%Y%m%dT%H%M%S.%3N")
+    (org-id-prefix . "ffyq"))
+  "Org ID settings applied by `ffyq-mode'.
+They give timestamp IDs, e.g. \"ffyq:20261202T101530.123\".")
+
+(defvar ffyq--saved-org-id-settings nil
+  "Values of `ffyq--org-id-settings' variables before `ffyq-mode' was enabled.")
 
 ;; make the bytecode compiler happy
 (declare-function org-ql-completing-read "org-ql-completing-read")
@@ -439,8 +471,6 @@ Run from `org-font-lock-set-keywords-hook'."
   (add-to-list 'org-font-lock-extra-keywords
                '(ffyq--inline-tag-matcher (1 'ffyq-inline-tag prepend))))
 
-(add-hook 'org-font-lock-set-keywords-hook #'ffyq--add-inline-tag-font-lock)
-
 (defface ffyq-time-only
   '((t :inherit org-modern-date-inactive :weight semi-bold))
   "Face for time-only pseudo-timestamps like [14:30].")
@@ -453,7 +483,49 @@ Run from `org-font-lock-set-keywords-hook'."
    ;; OVERRIDE=t so it wins over the headline face.
    '("\\(\\[[0-2]?[0-9]:[0-5][0-9]\\]\\)" (1 'ffyq-time-only t))))
 
-(add-hook 'org-font-lock-set-keywords-hook #'ffyq--add-time-only-font-lock)
+;;; Minor mode
+
+(defun ffyq--refontify-org-buffers ()
+  "Rebuild font-lock keywords in every org buffer."
+  (dolist (buf (buffer-list))
+    (with-current-buffer buf
+      (when (derived-mode-p 'org-mode)
+        (org-set-font-lock-defaults)
+        (font-lock-refresh-defaults)))))
+
+;;;###autoload
+(define-minor-mode ffyq-mode
+  "Global minor mode for ffyq's integration with Org.
+When enabled:
+- `org-agenda-files' also returns this month's journals;
+- \\[org-open-at-point] on an inline #tag searches for it;
+- inline #tags and [hh:mm] times are highlighted;
+- new Org IDs are timestamps, as set in `ffyq--org-id-settings'.
+Disabling it undoes all of these and restores the previous ID settings.
+The ffyq commands themselves work either way."
+  :global t
+  :group 'ffyq
+  (require 'org-id)
+  (if ffyq-mode
+      (progn
+        (advice-add 'org-agenda-files :around #'ffyq--agenda-files-add-journals)
+        (add-hook 'org-open-at-point-functions #'ffyq--open-inline-tag)
+        (add-hook 'org-font-lock-set-keywords-hook #'ffyq--add-inline-tag-font-lock)
+        (add-hook 'org-font-lock-set-keywords-hook #'ffyq--add-time-only-font-lock)
+        (unless ffyq--saved-org-id-settings
+          (setq ffyq--saved-org-id-settings
+                (mapcar (lambda (s) (cons (car s) (symbol-value (car s))))
+                        ffyq--org-id-settings)))
+        (pcase-dolist (`(,var . ,val) ffyq--org-id-settings)
+          (set var val)))
+    (advice-remove 'org-agenda-files #'ffyq--agenda-files-add-journals)
+    (remove-hook 'org-open-at-point-functions #'ffyq--open-inline-tag)
+    (remove-hook 'org-font-lock-set-keywords-hook #'ffyq--add-inline-tag-font-lock)
+    (remove-hook 'org-font-lock-set-keywords-hook #'ffyq--add-time-only-font-lock)
+    (pcase-dolist (`(,var . ,val) ffyq--saved-org-id-settings)
+      (set var val))
+    (setq ffyq--saved-org-id-settings nil))
+  (ffyq--refontify-org-buffers))
 
 (provide 'ffyq-mode)
 ;;; ffyq-mode.el ends here
