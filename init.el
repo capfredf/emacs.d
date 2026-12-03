@@ -1336,6 +1336,11 @@
 (use-package ghostel-compile
   :hook (after-init . ghostel-compile-global-mode))
 
+(use-package ghostel-shell-command
+  :hook (after-init . ghostel-shell-command-global-mode))
+
+(use-package ghostel-comint
+  :hook (after-init . ghostel-comint-global-mode))
 
 (use-package codex-ide
   :vc (:url "https://github.com/dgillis/emacs-codex-ide" :rev :newest)
