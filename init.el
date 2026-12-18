@@ -594,7 +594,7 @@
                              (setq-local line-spacing 0.15)
                              (setq-local fill-column 100)))
   (setopt org-agenda-dim-blocked-tasks t)
-  (setopt org-todo-keywords '((sequence "TODO(t)" "DOING(n)" "WAITING(w)" "Someday(s)" "CANCELLED(c)" "|" "DONE(d)")))
+  (setopt org-todo-keywords '((sequence "TODO(t)" "DOING(n)" "WAITING(w)" "Someday(s)" "|" "CANCELLED(c)" "DONE(d)")))
   (setopt org-latex-create-formula-image-program 'dvisvgm)
   (setopt org-fontify-done-headline t)
   (setopt org-src-fontify-natively t)
@@ -751,7 +751,8 @@
   :ensure t
   :hook ((org-mode . org-modern-mode))
   :config
-  (setopt org-modern-todo-faces '(("DOING" :inverse-video t :weight semibold :foreground "dodger blue")))
+  (setopt org-modern-todo-faces '(("DOING" :inverse-video t :weight semibold :foreground "dodger blue")
+                                  ("CANCELLED" :inverse-video t :weight semibold :foreground unspecified)))
   (setopt org-modern-star 'replace))
 
 (use-package org-super-agenda
