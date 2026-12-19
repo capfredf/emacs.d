@@ -1354,6 +1354,12 @@
   (setopt claude-code-ide-terminal-backend 'ghostel)
   (claude-code-ide-emacs-tools-setup)) ; Optionally enable Emacs MCP tools
 
+(use-package agent-shell
+    :ensure t
+    :config
+    (setopt agent-shell-anthropic-authentication
+            (agent-shell-anthropic-make-authentication :login t)))
+
 (use-package meow-ghostel
   :vc (:url "https://github.com/dakra/meow-ghostel" :rev :newest)
   :after (ghostel meow)

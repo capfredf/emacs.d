@@ -145,7 +145,7 @@
  '(meow-keypad-leader-dispatch nil)
  '(meow-use-clipboard t)
  '(olivetti-body-width 120)
- '(org-agenda-dim-blocked-tasks 'invisible)
+ '(org-agenda-dim-blocked-tasks 'invisible t)
  '(org-agenda-tags-column -20)
  '(org-babel-load-languages '((emacs-lisp . t)))
  '(org-catch-invisible-edits 'smart)
@@ -274,7 +274,7 @@
  '(org-refile-targets
    '((nil :maxlevel . 10) (org-agenda-files :maxlevel . 3)
      ("/home/capfredf/my-brain/Research/Occurrence Typing X SimpleSub/Occurrence Typing X SimpleSub.org"
-      :maxlevel . 3)))
+      :maxlevel . 3)) t)
  '(org-refile-use-outline-path 'title)
  '(org-roam-directory "~/brain/")
  '(org-roam-graph-viewer "~/bin/firefox")
@@ -287,14 +287,14 @@
      ("CANCELLED" . "gray")))
  '(org-use-fast-todo-selection 'expert)
  '(package-selected-packages
-   '(activities ag auctex beancount beancount-mode cape claude-code-ide codex-ide
-                consult corfu denote diff-hl dockerfile-mode eat embark-consult
-                exec-path-from-shell fish-mode ghostel gptel haskell-mode
-                highlight-parentheses jinx magit marginalia markdown-mode meow
-                meow-ghostel mistty olivetti orderless org-journal org-modern
-                org-ql org-superstar paredit proof-general racket-mode
-                solarized-theme tempel typst-ts-mode vertico wgrep-ag ws-butler
-                yaml-mode yasnippet))
+   '(activities ag agent-shell auctex beancount beancount-mode cape claude-code-ide
+                codex-ide consult corfu denote diff-hl dockerfile-mode eat
+                embark-consult exec-path-from-shell fish-mode ghostel gptel
+                haskell-mode highlight-parentheses jinx magit marginalia
+                markdown-mode meow meow-ghostel mistty olivetti orderless
+                org-journal org-modern org-ql org-superstar paredit
+                proof-general racket-mode solarized-theme tempel typst-ts-mode
+                vertico wgrep-ag ws-butler yaml-mode yasnippet))
  '(package-vc-selected-packages
    '((meow-ghostel :url "https://github.com/dakra/meow-ghostel")
      (claude-code-ide :url "https://github.com/manzaltu/claude-code-ide.el")
