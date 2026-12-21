@@ -1358,7 +1358,8 @@
     :ensure t
     :config
     (setopt agent-shell-anthropic-authentication
-            (agent-shell-anthropic-make-authentication :login t)))
+            (agent-shell-anthropic-make-authentication :login t)
+            agent-shell-inhibit-system-sleep nil))
 
 (use-package meow-ghostel
   :vc (:url "https://github.com/dakra/meow-ghostel" :rev :newest)
